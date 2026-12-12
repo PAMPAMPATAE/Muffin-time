@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ได้เวลาคัพเค้ก! (Muffin Time Online - TH)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Kanit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Kanit', sans-serif;
+      background-color: #fdf6e3;
+      background-image: radial-gradient(#e5d8b0 1.5px, transparent 1.5px);
+      background-size: 24px 24px;
+      user-select: none;
+    }
+    .comic-border {
+      border: 3px solid #18181b;
+      box-shadow: 4px 4px 0px #18181b;
+    }
+    .comic-border-sm {
+      border: 2px solid #18181b;
+      box-shadow: 2px 2px 0px #18181b;
+    }
+    .comic-btn {
+      border: 3px solid #18181b;
+      box-shadow: 4px 4px 0px #18181b;
+      transition: all 0.1s ease;
+    }
+    .comic-btn:hover:not(:disabled) {
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0px #18181b;
+    }
+    .comic-btn:active:not(:disabled) {
+      transform: translate(3px, 3px);
+      box-shadow: 1px 1px 0px #18181b;
+    }
+    .comic-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .card-hover {
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .card-hover:hover {
+      transform: translateY(-14px) scale(1.04);
+      z-index: 30;
+    }
+    @keyframes pulse-win {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    .animate-win {
+      animation: pulse-win 0.9s infinite;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f4ebd0; }
+    ::-webkit-scrollbar-thumb { background: #18181b; border-radius: 3px; }
+  </style>
+</head>
+<body class="text-zinc-900 min-h-screen flex flex-col">
+
+  <!-- ==================== SETUP WARNING BANNER ==================== -->
+  <div id="configWarning" class="hidden bg-red-600 text-white text-center py-2 px-4 font-bold border-b-4 border-zinc-900">
+    ⚠️ กรุณาใส่ค่า Firebase Config ของคุณในโค้ด (ตัวแปร FIREBASE_CONFIG) ก่อนเริ่มเล่นออนไลน์!
+  </div>
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="bg-white border-b-4 border-zinc-900 px-4 py-3 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-40">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 bg-pink-400 rounded-xl comic-border-sm flex items-center justify-center text-2xl">
+        🧁
+      </div>
+      <div>
+        <h1 class="text-xl md:text-2xl font-extrabold tracking-tight leading-none">ได้เวลาคัพเค้ก!</h1>
+        <p class="text-xs text-zinc-500 font-semibold">MUFFIN TIME • ฉบับภาษาไทยสุดป่วน</p>
+      </div>
+    </div>
+
+    <div id="roomHeaderInfo" class="hidden flex items-center gap-2 flex-wrap">
+      <div class="bg-amber-200 px-3 py-1 rounded-lg comic-border-sm text-sm font-bold flex items-center gap-2">
+        <span>รหัสห้อง: <span id="displayRoomCode" class="text-red-600 text-base tracking-wider">----</span></span>
+        <button onclick="copyRoomCode()" class="bg-white px-2 py-0.5 rounded border border-zinc-900 text-xs hover:bg-zinc-100">คัดลอก</button>
+      </div>
+      <button onclick="toggleRulesModal()" class="bg-sky-200 px-3 py-1 rounded-lg comic-border-sm text-sm font-bold hover:bg-sky-300">
+        📜 กติกา
+      </button>
+      <button onclick="leaveRoom()" class="bg-zinc-200 px-3 py-1 rounded-lg comic-border-sm text-sm font-bold hover:bg-zinc-300">
+        ออกจากห้อง
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== VIEW 1: HOME / LOBBY JOIN ==================== -->
+  <main id="homeView" class="flex-1 flex items-center justify-center p-4">
+    <div class="bg-white max-w-md w-full rounded-2xl comic-border p-6 space-y-6">
+      <div class="text-center space-y-2">
+        <div class="text-6xl">🧁💣🚂</div>
+        <h2 class="text-3xl font-extrabold">ยินดีต้อนรับสู่ความปั่นป่วน!</h2>
+        <p class="text-sm text-zinc-600">สะสมการ์ดบนมือให้ครบ <span class="font-bold text-pink-600">10 ใบเป๊ะ</span> แล้วตะโกน "ได้เวลาคัพเค้ก!" เพื่อชนะเกม (ถ้าไม่โดนเพื่อนหักหลังซะก่อนนะ!)</p>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-sm font-bold mb-1">ชื่อเล่นของคุณ (แสดงในเกม)</label>
+          <input id="playerNameInput" type="text" maxlength="16" placeholder="เช่น น้องคัพเค้ก, พี่รถไฟ..."
+            class="w-full px-4 py-2.5 rounded-xl border-2 border-zinc-900 font-semibold focus:outline-none focus:bg-amber-50" />
+        </div>
+
+        <div class="pt-2">
+          <button onclick="createRoom()" class="w-full bg-pink-400 hover:bg-pink-500 text-zinc-900 font-extrabold py-3 rounded-xl comic-btn text-lg">
+            ➕ สร้างห้องใหม่ (เป็นโฮสต์)
+          </button>
+        </div>
+
+        <div class="relative flex py-2 items-center">
+          <div class="flex-grow border-t-2 border-zinc-300"></div>
+          <span class="flex-shrink mx-3 text-xs font-bold text-zinc-400">หรือเข้าร่วมห้องเพื่อน</span>
+          <div class="flex-grow border-t-2 border-zinc-300"></div>
+        </div>
+
+        <div class="flex gap-2">
+          <input id="roomCodeInput" type="text" maxlength="5" placeholder="รหัสห้อง 5 ตัว"
+            class="w-full px-4 py-2.5 rounded-xl border-2 border-zinc-900 font-bold uppercase tracking-widest text-center focus:outline-none focus:bg-amber-50" />
+          <button onclick="joinRoom()" class="bg-emerald-400 hover:bg-emerald-500 font-extrabold px-6 py-2.5 rounded-xl comic-btn whitespace-nowrap">
+            เข้าห้อง
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== VIEW 2: WAITING LOBBY ==================== -->
+  <main id="lobbyView" class="hidden flex-1 flex items-center justify-center p-4">
+    <div class="bg-white max-w-lg w-full rounded-2xl comic-border p-6 space-y-5">
+      <div class="text-center">
+        <span class="bg-amber-300 px-3 py-1 rounded-full comic-border-sm text-xs font-bold">ห้องรอเริ่มเกม (2 - 8 คน)</span>
+        <h2 class="text-3xl font-extrabold mt-2">รหัสห้อง: <span id="lobbyRoomCode" class="text-pink-600">-----</span></h2>
+        <p class="text-xs text-zinc-500 mt-1">ส่งรหัสนี้ให้เพื่อนใน Discord เพื่อเข้ามาร่วมวง!</p>
+      </div>
+
+      <div class="bg-zinc-50 rounded-xl border-2 border-zinc-900 p-4">
+        <h3 class="font-bold text-sm mb-3 text-zinc-600">ผู้เล่นในห้อง (<span id="lobbyPlayerCount">0</span> คน):</h3>
+        <div id="lobbyPlayersList" class="grid grid-cols-2 gap-2"></div>
+      </div>
+
+      <div id="hostControls" class="hidden space-y-2">
+        <button onclick="startGame()" id="startGameBtn" class="w-full bg-emerald-400 hover:bg-emerald-500 font-extrabold py-3.5 rounded-xl comic-btn text-xl">
+          🚀 เริ่มเกมเลย!
+        </button>
+        <p class="text-center text-xs text-zinc-500">ต้องมีผู้เล่นอย่างน้อย 2 คนจึงจะเริ่มเกมได้</p>
+      </div>
+      <div id="guestWaitingMsg" class="hidden text-center py-3 bg-amber-100 rounded-xl border-2 border-zinc-900 font-bold text-sm">
+        ⏳ รอหัวหน้าห้องกดเริ่มเกม...
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== VIEW 3: ACTIVE GAME BOARD ==================== -->
+  <main id="gameView" class="hidden flex-1 flex flex-col justify-between p-2 md:p-4 max-w-7xl w-full mx-auto gap-3">
+
+    <!-- WIN CLAIM BANNER (10 CARDS MUFFIN TIME!) -->
+    <div id="winClaimBanner" class="hidden bg-pink-500 text-white rounded-2xl comic-border p-4 text-center space-y-2 shadow-xl">
+      <div class="text-2xl md:text-3xl font-extrabold animate-bounce">
+        🧁🚨 <span id="winClaimantName">ใครบางคน</span> ตะโกนว่า "ได้เวลาคัพเค้ก!" (มี 10 ใบ!) 🚨🧁
+      </div>
+      <p class="text-sm font-semibold">รีบใช้การ์ดแก้ทาง (สีแดง) หรือเปิดกับดัก (สีเขียว) เพื่อขัดขวางภายใน <span id="winTimerText" class="text-yellow-300 text-xl font-black">10</span> วินาที!</p>
+      <div id="confirmWinArea" class="hidden pt-1">
+        <button onclick="confirmWinVictory()" class="bg-yellow-300 text-zinc-900 font-extrabold px-6 py-2 rounded-xl comic-btn">
+          🏆 หมดเวลาขัดขวาง! ประกาศชัยชนะเดี๋ยวนี้!
+        </button>
+      </div>
+    </div>
+
+    <!-- GAME OVER OVERLAY -->
+    <div id="gameOverBanner" class="hidden bg-yellow-300 rounded-2xl comic-border p-6 text-center space-y-3">
+      <div class="text-5xl">👑🧁🎉</div>
+      <h2 class="text-3xl font-extrabold">ผู้ชนะคือ <span id="winnerNameDisplay" class="text-pink-600 underline">---</span> !</h2>
+      <p class="font-bold text-zinc-700">ครองการ์ดครบ 10 ใบและรอดพ้นจากความชั่วร้ายของเพื่อนๆ ได้สำเร็จ!</p>
+      <button id="restartGameBtn" onclick="startGame()" class="hidden bg-emerald-400 hover:bg-emerald-500 font-extrabold px-6 py-2.5 rounded-xl comic-btn">
+        🔄 เล่นใหม่อีกรอบ
+      </button>
+    </div>
+
+    <!-- TOP SECTION: OPPONENTS + TABLE CENTER -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+
+      <!-- Opponents List (8 cols) -->
+      <div class="lg:col-span-8 bg-white/90 rounded-2xl comic-border p-3">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-zinc-500">ผู้เล่นคนอื่นๆ & กับดักที่วางไว้</span>
+          <span id="turnIndicatorBadge" class="bg-amber-300 px-3 py-0.5 rounded-full comic-border-sm text-xs font-extrabold">
+            เทิร์นของ: ---
+          </span>
+        </div>
+        <div id="opponentsContainer" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+          <!-- Opponent Cards Rendered Here -->
+        </div>
+      </div>
+
+      <!-- Center Deck, Discard & Action Log (4 cols) -->
+      <div class="lg:col-span-4 bg-white/90 rounded-2xl comic-border p-3 flex flex-col justify-between gap-2">
+        <div class="flex items-center justify-around gap-2 py-1">
+          <!-- Draw Pile -->
+          <button id="drawDeckBtn" onclick="handleDrawCardTurn()" class="group relative bg-amber-300 hover:bg-amber-400 w-28 h-36 rounded-xl comic-btn flex flex-col items-center justify-center p-2 text-center">
+            <span class="text-3xl mb-1">🧁</span>
+            <span class="font-extrabold text-sm leading-tight">จั่วการ์ด</span>
+            <span class="text-[11px] font-bold text-zinc-700 mt-1">เหลือ <span id="deckCount">0</span> ใบ</span>
+          </button>
+
+          <!-- Discard Pile -->
+          <div id="discardPileBox" class="w-32 h-36 rounded-xl border-2 border-dashed border-zinc-400 bg-zinc-100 flex flex-col items-center justify-center p-2 text-center relative overflow-hidden">
+            <span class="text-xs text-zinc-400 font-bold">กองทิ้งว่างเปล่า</span>
+          </div>
+        </div>
+
+        <!-- Live Game Log -->
+        <div class="bg-zinc-900 text-zinc-100 rounded-xl p-2.5 h-28 overflow-y-auto text-xs space-y-1" id="gameLogBox">
+          <div class="text-amber-300 font-bold">📢 ยินดีต้อนรับสู่เกมได้เวลาคัพเค้ก!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MIDDLE SECTION: MY ACTIVE TRAPS & TURN CONTROLS -->
+    <div class="bg-emerald-50 rounded-2xl comic-border p-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2 flex-wrap flex-1">
+        <span class="font-extrabold text-sm bg-emerald-400 px-2.5 py-1 rounded-lg comic-border-sm">
+          🪤 กับดักของคุณ (<span id="myTrapCount">0</span>/3):
+        </span>
+        <div id="myTrapsContainer" class="flex flex-wrap gap-2">
+          <span class="text-xs text-zinc-500 italic">ยังไม่ได้วางกับดัก (เลือกการ์ดสีเขียวจากบนมือเพื่อวาง)</span>
+        </div>
+      </div>
+
+      <!-- Primary Turn Actions -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- MUFFIN TIME WIN BUTTON -->
+        <button id="muffinWinBtn" onclick="claimMuffinTimeWin()" class="hidden bg-pink-500 hover:bg-pink-600 text-white font-extrabold px-4 py-2 rounded-xl comic-btn animate-win text-sm md:text-base">
+          🧁 ตะโกน: "ได้เวลาคัพเค้ก!" (ชนะ!)
+        </button>
+
+        <button id="endTurnDrawBtn" onclick="handleDrawCardTurn()" class="hidden bg-sky-400 hover:bg-sky-500 font-extrabold px-4 py-2 rounded-xl comic-btn text-sm">
+          📥 จั่วการ์ด & จบเทิร์น
+        </button>
+
+        <button id="passTurnBtn" onclick="handlePassTurn()" class="hidden bg-zinc-200 hover:bg-zinc-300 font-extrabold px-4 py-2 rounded-xl comic-btn text-sm">
+          ⏭️ จบเทิร์น (ไม่จั่ว)
+        </button>
+      </div>
+    </div>
+
+    <!-- BOTTOM SECTION: MY HAND -->
+    <div class="bg-white rounded-2xl comic-border p-3 md:p-4">
+      <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center gap-2">
+          <h3 class="font-extrabold text-base md:text-lg">🖐️ การ์ดบนมือคุณ</h3>
+          <span id="myHandBadge" class="bg-zinc-900 text-white px-2.5 py-0.5 rounded-full text-xs font-extrabold">
+            0 / 10 ใบ
+          </span>
+        </div>
+        <div class="flex gap-2 text-[11px] font-bold">
+          <span class="px-2 py-0.5 rounded bg-sky-200 border border-zinc-900">ฟ้า: แอคชั่น</span>
+          <span class="px-2 py-0.5 rounded bg-emerald-200 border border-zinc-900">เขียว: กับดัก</span>
+          <span class="px-2 py-0.5 rounded bg-rose-200 border border-zinc-900">แดง: แก้ทาง</span>
+        </div>
+      </div>
+
+      <div id="myHandContainer" class="flex gap-3 overflow-x-auto pb-3 pt-2 px-1 min-h-[210px] items-stretch">
+        <!-- Cards rendered here -->
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ==================== TARGET SELECTION MODAL ==================== -->
+  <div id="targetModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white max-w-sm w-full rounded-2xl comic-border p-5 space-y-4">
+      <h3 class="text-xl font-extrabold text-center" id="targetModalTitle">เลือกเป้าหมาย</h3>
+      <p class="text-xs text-zinc-600 text-center" id="targetModalDesc">เลือกผู้เล่นที่คุณต้องการใช้การ์ดใบนี้ใส่</p>
+      <div id="targetPlayersList" class="space-y-2"></div>
+      <button onclick="closeTargetModal()" class="w-full bg-zinc-200 font-bold py-2 rounded-xl border-2 border-zinc-900">
+        ยกเลิก
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== RULES MODAL ==================== -->
+  <div id="rulesModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white max-w-lg w-full rounded-2xl comic-border p-6 space-y-4 max-h-[85vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b-2 border-zinc-900 pb-2">
+        <h3 class="text-2xl font-extrabold">📜 กติกา: ได้เวลาคัพเค้ก!</h3>
+        <button onclick="toggleRulesModal()" class="text-xl font-black px-2">✕</button>
+      </div>
+      <div class="space-y-3 text-sm leading-relaxed">
+        <p><strong class="text-pink-600">🎯 เป้าหมายชนะเกม:</strong> สะสมการ์ดบนมือให้ครบ <strong>10 ใบพอดี</strong> (ห้ามขาด ห้ามเกิน!) เมื่อครบ 10 ใบให้กดปุ่ม <strong>ตะโกน "ได้เวลาคัพเค้ก!"</strong> หากไม่มีใครขัดขวางคุณได้ภายใน 10 วินาที คุณจะชนะทันที!</p>
+        <p><strong class="text-sky-600">🔵 การ์ดแอคชั่น (Action):</strong> ใช้ได้เฉพาะในเทิร์นของคุณ (เล่นได้ 1 ใบต่อเทิร์น หรือเลือกจั่วการ์ดเพื่อจบเทิร์น)</p>
+        <p><strong class="text-emerald-600">🟢 การ์ดกับดัก (Trap):</strong> ในเทิร์นของคุณ สามารถวางหมอบไว้หน้าตัวเองได้สูงสุด 3 ใบ เมื่อเพื่อนทำตามเงื่อนไขของกับดัก ให้กดปุ่ม <strong>"เปิดกับดัก!"</strong> ได้ทันทีทุกเวลา!</p>
+        <p><strong class="text-rose-600">🔴 การ์ดแก้ทาง (Counter):</strong> ใช้ขัดขวางเพื่อนได้ตลอดเวลา (นอกเทิร์นก็ได้) เพื่อยกเลิกการ์ดแอคชั่น ทำลายกับดัก หรือทำให้เพื่อนจั่ว/ทิ้งการ์ด</p>
+        <p class="bg-amber-100 p-2.5 rounded-xl border border-zinc-900 text-xs">💡 <strong>ทริคเล่นผ่าน Discord:</strong> บางการ์ดเป็นกับดักหรือชาเลนจ์ที่เกี่ยวกับการพูด/ท่าทางในชีวิตจริง เช่น "ถ้ามีคนพูดคำว่า 'ไม่' ให้เปิดกับดัก" — ตั้งใจฟังเพื่อนใน Discord ให้ดี!</p>
+      </div>
+      <button onclick="toggleRulesModal()" class="w-full bg-amber-300 font-extrabold py-2.5 rounded-xl comic-btn">
+        เข้าใจแล้ว ลุยเลย!
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== FIREBASE & GAME ENGINE ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot, arrayUnion
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. ใส่ FIREBASE CONFIG ของคุณตรงนี้ (นำมาจาก Firebase Console -> Project Settings)
+    // =========================================================================
+    const FIREBASE_CONFIG = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    let db = null;
+    if (FIREBASE_CONFIG.apiKey === "YOUR_API_KEY") {
+      document.getElementById("configWarning").classList.remove("hidden");
+    } else {
+      const app = initializeApp(FIREBASE_CONFIG);
+      db = getFirestore(app);
+    }
+
+    // =========================================================================
+    // 2. คลังการ์ด MUFFIN TIME ฉบับภาษาไทย (สามารถเพิ่มการ์ดใหม่ใน Array นี้ได้ง่ายๆ)
+    // =========================================================================
+    const CARD_DATABASE = [
+      // --- ACTION CARDS (สีฟ้า - เล่นในเทิร์นตัวเอง) ---
+      { id: "a1", type: "action", title: "ฉันชอบรถไฟ!", emoji: "🚂", desc: "เลือกรถไฟพุ่งชนเพื่อน 1 คน! ผู้เล่นคนนั้นต้องทิ้งการ์ดบนมือแบบสุ่ม 2 ใบ", effect: "target_discard_2" },
+      { id: "a2", type: "action", title: "มันฝรั่งวิเศษ", emoji: "🥔", desc: "จั่วการ์ดเพิ่มจากกองทันที 2 ใบ!", effect: "draw_2" },
+      { id: "a3", type: "action", title: "ปล้นคัพเค้ก!", emoji: "🥷", desc: "ขโมยการ์ดแบบสุ่มจากมือเพื่อน 1 คน มาเป็นของคุณ 1 ใบ", effect: "steal_1" },
+      { id: "a4", type: "action", title: "สลับร่างสร้างรัก", emoji: "🔄", desc: "เลือกเพื่อน 1 คน แล้วสลับการ์ดบนมือทั้งหมดของคุณกับเขา!", effect: "swap_hand" },
+      { id: "a5", type: "action", title: "ปาร์ตี้คัพเค้ก", emoji: "🎉", desc: "ทุกคนในวง (รวมถึงคุณด้วย) จั่วการ์ดคนละ 1 ใบ!", effect: "everyone_draw_1" },
+      { id: "a6", type: "action", title: "ระเบิดเวลาเต่า", emoji: "🐢", desc: "สวัสดี! *ตู้ม!* ทุกคนในวงต้องทิ้งการ์ดบนมือแบบสุ่มคนละ 1 ใบ", effect: "everyone_discard_1" },
+      { id: "a7", type: "action", title: "หมอครับ ผมเป็นพาย", emoji: "🥧", desc: "ทิ้งการ์ดบนมือคุณ 1 ใบ แล้วจั่วการ์ดใหม่ 3 ใบ!", effect: "discard_1_draw_3" },
+      { id: "a8", type: "action", title: "ขุดหลุมพราง", emoji: "🕳️", desc: "ทำลายการ์ดกับดักทั้งหมดที่วางอยู่บนโต๊ะของเพื่อน 1 คน!", effect: "destroy_traps" },
+      { id: "a9", type: "action", title: "เป่ายิ้งฉุบมรณะ", emoji: "✌️", desc: "ท้าเพื่อน 1 คนเป่ายิ้งฉุบใน Discord! คนแพ้ต้องจั่วการ์ด 2 ใบ (กดเลือกคนแพ้)", effect: "target_draw_2" },
+      { id: "a10", type: "action", title: "แจกความสดใส", emoji: "🎁", desc: "ยัดเยียดการ์ดจากมือคุณ 2 ใบไปให้เพื่อน 1 คน (ช่วยลดการ์ดถ้ามือเกิน 10 ใบ!)", effect: "give_2" },
+      { id: "a11", type: "action", title: "จั่วรัวๆ", emoji: "🃏", desc: "จั่วการ์ด 3 ใบ! (ระวังมือเกิน 10 ใบล่ะ!)", effect: "draw_3" },
+      { id: "a12", type: "action", title: "ภาษีคัพเค้ก", emoji: "💰", desc: "ผู้เล่นที่มีการ์ดบนมือมากที่สุด ต้องทิ้งการ์ดแบบสุ่ม 2 ใบ", effect: "richest_discard_2" },
+
+      // --- TRAP CARDS (สีเขียว - วางหมอบหน้าตัวเอง สูงสุด 3 ใบ) ---
+      { id: "t1", type: "trap", title: "กับดักคนขี้จั่ว", emoji: "🪤", desc: "เงื่อนไข: เมื่อมีคน 'จั่วการ์ด' -> เปิดกับดัก! ขโมยการ์ดจากมือเขามา 1 ใบ", effect: "steal_1" },
+      { id: "t2", type: "trap", title: "คำต้องห้าม: 'ไม่'", emoji: "🤐", desc: "เงื่อนไข: เมื่อมีคนพูดคำว่า 'ไม่' หรือ 'No' ในไมค์ -> เปิดกับดัก! เขาต้องทิ้งการ์ด 2 ใบ", effect: "target_discard_2" },
+      { id: "t3", type: "trap", title: "เหยียบกับระเบิด!", emoji: "💣", desc: "เงื่อนไข: เมื่อมีคนเล่น 'การ์ดแอคชั่น' -> เปิดกับดัก! คนนั้นต้องจั่วการ์ดเพิ่ม 2 ใบ", effect: "target_draw_2" },
+      { id: "t4", type: "trap", title: "กับดักคนหัวร้อน", emoji: "🤬", desc: "เงื่อนไข: เมื่อมีคนสบถหรืออุทานเสียงดัง -> เปิดกับดัก! ขโมยการ์ดเขามา 2 ใบ", effect: "steal_2" },
+      { id: "t5", type: "trap", title: "กับดักคนใกล้ชนะ", emoji: "🚨", desc: "เงื่อนไข: เมื่อมีคนมีการ์ดครบ 9 หรือ 10 ใบ -> เปิดกับดัก! บังคับเขาจั่วเพิ่ม 2 ใบ (อดชนะ!)", effect: "target_draw_2" },
+      { id: "t6", type: "trap", title: "กับดักคนขี้ถาม", emoji: "❓", desc: "เงื่อนไข: เมื่อมีคนพูดประโยคคำถามใน Discord -> เปิดกับดัก! คุณได้จั่วการ์ดฟรี 2 ใบ", effect: "draw_2" },
+      { id: "t7", type: "trap", title: "กล้วยลื่นล้ม", emoji: "🍌", desc: "เงื่อนไข: เมื่อมีคนเริ่มเทิร์นของตัวเอง -> เปิดกับดัก! เขาทิ้งการ์ด 1 ใบ และคุณจั่ว 1 ใบ", effect: "banana_slip" },
+      { id: "t8", type: "trap", title: "กับดักเรียกชื่อ", emoji: "📣", desc: "เงื่อนไข: เมื่อมีคนเรียกชื่อเล่นของคุณ -> เปิดกับดัก! ยัดการ์ดบนมือคุณให้เขา 1 ใบ", effect: "give_1" },
+
+      // --- COUNTER CARDS (สีแดง - เล่นขัดขวางได้ทุกเวลา!) ---
+      { id: "c1", type: "counter", title: "ไม่นะ! (NOPE!)", emoji: "🛑", desc: "เล่นได้ทุกเวลา! ยกเลิกการ์ดที่เพื่อนเพิ่งเล่น หรือขัดขวางการชนะ + ทำให้คนนั้นจั่ว 1 ใบ", effect: "target_draw_1" },
+      { id: "c2", type: "counter", title: "กระจกสะท้อนกลับ!", emoji: "🪞", desc: "เล่นได้ทุกเวลา! สะท้อนความซวยใส่เพื่อน 1 คน บังคับให้เขาทิ้งการ์ดแบบสุ่ม 2 ใบ", effect: "target_discard_2" },
+      { id: "c3", type: "counter", title: "เอาคัพเค้กไปกินซะ!", emoji: "🧁", desc: "เล่นได้ทุกเวลา! ยัดเยียดการ์ดให้เพื่อน 1 คนจั่วเพิ่ม 2 ใบ (ใช้ทำลายคนที่มี 10 ใบ!)", effect: "target_draw_2" },
+      { id: "c4", type: "counter", title: "ฉกกลางอากาศ", emoji: "🦅", desc: "เล่นได้ทุกเวลา! ขโมยการ์ดจากมือเพื่อน 1 คนมา 1 ใบทันที", effect: "steal_1" },
+      { id: "c5", type: "counter", title: "กู้ระเบิดสำเร็จ", emoji: "✂️", desc: "เล่นได้ทุกเวลา! ทำลายกับดักทั้งหมดของเพื่อน 1 คน และคุณได้จั่วการ์ด 1 ใบ", effect: "defuse_and_draw" },
+      { id: "c6", type: "counter", title: "รีเซ็ตฉุกเฉิน", emoji: "⚡", desc: "เล่นได้ทุกเวลา! บังคับเพื่อน 1 คนทิ้งการ์ด 1 ใบ และจั่วใหม่ 1 ใบ", effect: "target_reroll_1" }
+    ];
+
+    // =========================================================================
+    // 3. STATE MANAGEMENT
+    // =========================================================================
+    let myPlayerId = localStorage.getItem("muffin_uid") || ("p_" + Math.random().toString(36).substring(2, 9));
+    localStorage.setItem("muffin_uid", myPlayerId);
+
+    let currentRoomId = null;
+    let roomData = null;
+    let unsubscribeRoom = null;
+    let pendingCardIndex = null;
+    let pendingActionType = null; // 'play_hand' | 'spring_trap'
+    let winCountdownInterval = null;
+
+    // =========================================================================
+    // 4. HELPER FUNCTIONS
+    // =========================================================================
+    function buildShuffledDeck() {
+      let deck = [];
+      // Duplicate cards to build ~75-card deck
+      for (let copy = 0; copy < 3; copy++) {
+        CARD_DATABASE.forEach((c, idx) => {
+          deck.push({ ...c, uid: `${c.id}_${copy}_${Math.random().toString(36).substr(2, 5)}` });
+        });
+      }
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      return deck;
+    }
+
+    function drawFromDeck(deck, discard, count) {
+      let drawn = [];
+      let currentDeck = [...deck];
+      let currentDiscard = [...discard];
+
+      for (let i = 0; i < count; i++) {
+        if (currentDeck.length === 0) {
+          if (currentDiscard.length === 0) break;
+          // Reshuffle discard into deck
+          currentDeck = [...currentDiscard];
+          currentDiscard = [];
+          for (let k = currentDeck.length - 1; k > 0; k--) {
+            const j = Math.floor(Math.random() * (k + 1));
+            [currentDeck[k], currentDeck[j]] = [currentDeck[j], currentDeck[k]];
+          }
+        }
+        drawn.push(currentDeck.pop());
+      }
+      return { drawn, deck: currentDeck, discard: currentDiscard };
+    }
+
+    function addLogEntry(logs, text) {
+      const time = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const updated = [...(logs || []), `[${time}] ${text}`];
+      return updated.slice(-25);
+    }
+
+    function showView(viewId) {
+      ["homeView", "lobbyView", "gameView"].forEach(id => {
+        document.getElementById(id).classList.add("hidden");
+      });
+      document.getElementById(viewId).classList.remove("hidden");
+    }
+
+    window.toggleRulesModal = () => {
+      document.getElementById("rulesModal").classList.toggle("hidden");
+    };
+
+    window.copyRoomCode = () => {
+      if (!currentRoomId) return;
+      navigator.clipboard.writeText(currentRoomId);
+      alert("คัดลอกรหัสห้อง " + currentRoomId + " แล้ว!");
+    };
+
+    // =========================================================================
+    // 5. ROOM CREATION & JOINING (FIREBASE FIRESTORE)
+    // =========================================================================
+    window.createRoom = async () => {
+      if (!db) return alert("กรุณาใส่ Firebase Config ก่อนครับ");
+      const name = document.getElementById("playerNameInput").value.trim();
+      if (!name) return alert("กรุณาใส่ชื่อเล่นก่อนสร้างห้อง!");
+
+      const code = Math.random().toString(36).substring(2, 7).toUpperCase();
+      const roomRef = doc(db, "muffin_rooms", code);
+
+      const initialData = {
+        roomId: code,
+        hostId: myPlayerId,
+        status: "lobby", // lobby | playing | finished
+        players: [{
+          id: myPlayerId,
+          name: name,
+          hand: [],
+          traps: []
+        }],
+        turnIndex: 0,
+        hasPlayedActionThisTurn: false,
+        deck: [],
+        discard: [],
+        winClaim: null, // { playerId, playerName, expiresAt }
+        winnerName: null,
+        logs: [`สร้างห้อง ${code} เรียบร้อยแล้ว`]
+      };
+
+      await setDoc(roomRef, initialData);
+      subscribeToRoom(code);
+    };
+
+    window.joinRoom = async () => {
+      if (!db) return alert("กรุณาใส่ Firebase Config ก่อนครับ");
+      const name = document.getElementById("playerNameInput").value.trim();
+      const code = document.getElementById("roomCodeInput").value.trim().toUpperCase();
+      if (!name) return alert("กรุณาใส่ชื่อเล่นก่อนเข้าห้อง!");
+      if (code.length < 4) return alert("กรุณากรอกรหัสห้องให้ถูกต้อง!");
+
+      const roomRef = doc(db, "muffin_rooms", code);
+      const snap = await getDoc(roomRef);
+      if (!snap.exists()) return alert("ไม่พบห้องหมายเลขนี้!");
+
+      const data = snap.data();
+      const existing = data.players.find(p => p.id === myPlayerId);
+      if (!existing) {
+        if (data.status !== "lobby") return alert("เกมในห้องนี้เริ่มไปแล้ว!");
+        if (data.players.length >= 8) return alert("ห้องเต็มแล้ว (สูงสุด 8 คน)!");
+        await updateDoc(roomRef, {
+          players: arrayUnion({ id: myPlayerId, name: name, hand: [], traps: [] }),
+          logs: addLogEntry(data.logs, `${name} เข้าร่วมห้อง!`)
+        });
+      }
+      subscribeToRoom(code);
+    };
+
+    window.leaveRoom = () => {
+      if (unsubscribeRoom) unsubscribeRoom();
+      currentRoomId = null;
+      roomData = null;
+      document.getElementById("roomHeaderInfo").classList.add("hidden");
+      showView("homeView");
+    };
+
+    function subscribeToRoom(code) {
+      currentRoomId = code;
+      document.getElementById("roomHeaderInfo").classList.remove("hidden");
+      document.getElementById("displayRoomCode").textContent = code;
+
+      if (unsubscribeRoom) unsubscribeRoom();
+      const roomRef = doc(db, "muffin_rooms", code);
+      unsubscribeRoom = onSnapshot(roomRef, (snapshot) => {
+        if (!snapshot.exists()) return;
+        roomData = snapshot.data();
+        renderGameState();
+      });
+    }
+
+    // =========================================================================
+    // 6. START GAME & RENDER UI
+    // =========================================================================
+    window.startGame = async () => {
+      if (!roomData || roomData.hostId !== myPlayerId) return;
+      if (roomData.players.length < 2) return alert("ต้องมีผู้เล่นอย่างน้อย 2 คน!");
+
+      let deck = buildShuffledDeck();
+      let updatedPlayers = roomData.players.map(p => {
+        const res = drawFromDeck(deck, [], 5); // Start with 5 cards each
+        deck = res.deck;
+        return { ...p, hand: res.drawn, traps: [] };
+      });
+
+      const roomRef = doc(db, "muffin_rooms", currentRoomId);
+      await updateDoc(roomRef, {
+        status: "playing",
+        players: updatedPlayers,
+        deck: deck,
+        discard: [],
+        turnIndex: 0,
+        hasPlayedActionThisTurn: false,
+        winClaim: null,
+        winnerName: null,
+        logs: addLogEntry([], `🎮 เริ่มเกม! ทุกคนได้รับไพ่เริ่มต้นคนละ 5 ใบ เทิร์นแรกเป็นของ ${updatedPlayers[0].name}`)
+      });
+    };
+
+    function renderGameState() {
+      if (!roomData) return;
+
+      // LOBBY VIEW
+      if (roomData.status === "lobby") {
+        showView("lobbyView");
+        document.getElementById("lobbyRoomCode").textContent = roomData.roomId;
+        document.getElementById("lobbyPlayerCount").textContent = roomData.players.length;
+
+        const listEl = document.getElementById("lobbyPlayersList");
+        listEl.innerHTML = roomData.players.map(p => `
+          <div class="bg-white px-3 py-2 rounded-lg border-2 border-zinc-900 font-bold flex items-center justify-between text-sm">
+            <span>👤 ${p.name} ${p.id === myPlayerId ? '(คุณ)' : ''}</span>
+            ${p.id === roomData.hostId ? '<span class="text-xs bg-amber-300 px-1.5 py-0.5 rounded border border-zinc-900">👑 โฮสต์</span>' : ''}
+          </div>
+        `).join("");
+
+        if (roomData.hostId === myPlayerId) {
+          document.getElementById("hostControls").classList.remove("hidden");
+          document.getElementById("guestWaitingMsg").classList.add("hidden");
+          document.getElementById("startGameBtn").disabled = roomData.players.length < 2;
+        } else {
+          document.getElementById("hostControls").classList.add("hidden");
+          document.getElementById("guestWaitingMsg").classList.remove("hidden");
+        }
+        return;
+      }
+
+      // GAME VIEW (playing or finished)
+      showView("gameView");
+      const me = roomData.players.find(p => p.id === myPlayerId);
+      const currentTurnPlayer = roomData.players[roomData.turnIndex];
+      const isMyTurn = currentTurnPlayer && currentTurnPlayer.id === myPlayerId && roomData.status === "playing";
+
+      // Game Over Banner
+      const gameOverBanner = document.getElementById("gameOverBanner");
+      if (roomData.status === "finished") {
+        gameOverBanner.classList.remove("hidden");
+        document.getElementById("winnerNameDisplay").textContent = roomData.winnerName;
+        if (roomData.hostId === myPlayerId) {
+          document.getElementById("restartGameBtn").classList.remove("hidden");
+        }
+      } else {
+        gameOverBanner.classList.add("hidden");
+      }
+
+      // Win Claim Banner (10 Cards Check)
+      handleWinClaimUI(me);
+
+      // Turn Badge & Deck Counts
+      document.getElementById("turnIndicatorBadge").textContent = isMyTurn
+        ? "🔥 เทิร์นของคุณแล้ว!"
+        : `⏳ เทิร์นของ: ${currentTurnPlayer?.name || '-'}`;
+      document.getElementById("turnIndicatorBadge").className = isMyTurn
+        ? "bg-pink-400 px-3 py-0.5 rounded-full comic-border-sm text-xs font-extrabold animate-pulse"
+        : "bg-amber-200 px-3 py-0.5 rounded-full comic-border-sm text-xs font-extrabold";
+
+      document.getElementById("deckCount").textContent = roomData.deck.length;
+
+      // Discard Pile Top Card
+      const discardBox = document.getElementById("discardPileBox");
+      if (roomData.discard && roomData.discard.length > 0) {
+        const topCard = roomData.discard[roomData.discard.length - 1];
+        const bgMap = { action: "bg-sky-200", trap: "bg-emerald-200", counter: "bg-rose-200" };
+        discardBox.className = `w-32 h-36 rounded-xl comic-border-sm ${bgMap[topCard.type]} flex flex-col items-center justify-center p-2 text-center`;
+        discardBox.innerHTML = `
+          <span class="text-[10px] font-bold uppercase text-zinc-600">ทิ้งล่าสุด</span>
+          <span class="text-2xl my-0.5">${topCard.emoji}</span>
+          <span class="font-extrabold text-xs leading-tight line-clamp-2">${topCard.title}</span>
+        `;
+      } else {
+        discardBox.className = "w-32 h-36 rounded-xl border-2 border-dashed border-zinc-400 bg-zinc-100 flex flex-col items-center justify-center p-2 text-center";
+        discardBox.innerHTML = `<span class="text-xs text-zinc-400 font-bold">กองทิ้งว่างเปล่า</span>`;
+      }
+
+      // Logs
+      const logBox = document.getElementById("gameLogBox");
+      logBox.innerHTML = (roomData.logs || []).map(l => `<div>${l}</div>`).join("");
+      logBox.scrollTop = logBox.scrollHeight;
+
+      // Opponents
+      const opponentsEl = document.getElementById("opponentsContainer");
+      opponentsEl.innerHTML = roomData.players
+        .filter(p => p.id !== myPlayerId)
+        .map(p => {
+          const isTheirTurn = currentTurnPlayer?.id === p.id;
+          const handCount = p.hand.length;
+          const danger10 = handCount === 10;
+          return `
+            <div class="rounded-xl p-2.5 border-2 ${isTheirTurn ? 'border-pink-500 bg-pink-50 ring-2 ring-pink-300' : 'border-zinc-900 bg-zinc-50'} flex flex-col justify-between gap-1.5">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-sm truncate">👤 ${p.name}</span>
+                <span class="px-2 py-0.5 rounded-full text-xs font-extrabold ${danger10 ? 'bg-red-600 text-white animate-bounce' : 'bg-zinc-900 text-white'}">
+                  🃏 ${handCount} ใบ
+                </span>
+              </div>
+              <div class="flex items-center gap-1 text-xs">
+                <span class="text-zinc-500 font-bold">กับดัก:</span>
+                ${p.traps.length === 0
+                  ? '<span class="text-zinc-400">ไม่มี</span>'
+                  : p.traps.map(() => `<span class="bg-emerald-400 border border-zinc-900 px-1.5 rounded font-bold text-[10px]">🪤 ลับ</span>`).join('')
+                }
+              </div>
+            </div>
+          `;
+        }).join("");
+
+      // My Traps
+      const myTrapsEl = document.getElementById("myTrapsContainer");
+      document.getElementById("myTrapCount").textContent = me.traps.length;
+      if (me.traps.length === 0) {
+        myTrapsEl.innerHTML = `<span class="text-xs text-zinc-500 italic">ยังไม่ได้วางกับดัก (เลือกการ์ดสีเขียวจากบนมือเพื่อวาง)</span>`;
+      } else {
+        myTrapsEl.innerHTML = me.traps.map((t, idx) => `
+          <div class="bg-white border-2 border-zinc-900 rounded-xl px-2.5 py-1.5 flex items-center gap-2 shadow-sm">
+            <span class="text-lg">${t.emoji}</span>
+            <div class="text-xs max-w-[180px]">
+              <div class="font-extrabold leading-tight">${t.title}</div>
+              <div class="text-[10px] text-zinc-600 truncate" title="${t.desc}">${t.desc}</div>
+            </div>
+            ${roomData.status === "playing" ? `
+              <button onclick="triggerTrap(${idx})" class="bg-emerald-400 hover:bg-emerald-500 text-zinc-900 font-extrabold text-xs px-2 py-1 rounded-lg border border-zinc-900 whitespace-nowrap">
+                💥 เปิดกับดัก!
+              </button>
+            ` : ''}
+          </div>
+        `).join("");
+      }
+
+      // Turn Action Buttons
+      const drawDeckBtn = document.getElementById("drawDeckBtn");
+      const endTurnDrawBtn = document.getElementById("endTurnDrawBtn");
+      const passTurnBtn = document.getElementById("passTurnBtn");
+      const muffinWinBtn = document.getElementById("muffinWinBtn");
+
+      drawDeckBtn.disabled = !isMyTurn;
+      if (isMyTurn) {
+        endTurnDrawBtn.classList.remove("hidden");
+        passTurnBtn.classList.toggle("hidden", !roomData.hasPlayedActionThisTurn);
+      } else {
+        endTurnDrawBtn.classList.add("hidden");
+        passTurnBtn.classList.add("hidden");
+      }
+
+      // Show "MUFFIN TIME!" button if player has EXACTLY 10 cards and no active winClaim
+      if (roomData.status === "playing" && me.hand.length === 10 && !roomData.winClaim) {
+        muffinWinBtn.classList.remove("hidden");
+      } else {
+        muffinWinBtn.classList.add("hidden");
+      }
+
+      // My Hand
+      const myHandBadge = document.getElementById("myHandBadge");
+      myHandBadge.textContent = `${me.hand.length} / 10 ใบ`;
+      myHandBadge.className = me.hand.length === 10
+        ? "bg-pink-600 text-white px-2.5 py-0.5 rounded-full text-xs font-extrabold animate-bounce"
+        : me.hand.length > 10
+          ? "bg-amber-500 text-zinc-900 px-2.5 py-0.5 rounded-full text-xs font-extrabold"
+          : "bg-zinc-900 text-white px-2.5 py-0.5 rounded-full text-xs font-extrabold";
+
+      const handEl = document.getElementById("myHandContainer");
+      if (me.hand.length === 0) {
+        handEl.innerHTML = `<div class="w-full text-center text-zinc-400 font-bold py-10">ไม่มีการ์ดบนมือเลย! รอจั่วในเทิร์นหน้า</div>`;
+      } else {
+        handEl.innerHTML = me.hand.map((card, idx) => {
+          const styleMap = {
+            action: { bg: "bg-sky-100", header: "bg-sky-400", label: "แอคชั่น" },
+            trap: { bg: "bg-emerald-100", header: "bg-emerald-400", label: "กับดัก" },
+            counter: { bg: "bg-rose-100", header: "bg-rose-400", label: "แก้ทาง" }
+          };
+          const st = styleMap[card.type];
+
+          // Determine playability
+          let canPlay = false;
+          let btnLabel = "เล่นการ์ด";
+          if (roomData.status === "playing") {
+            if (card.type === "counter") {
+              canPlay = true;
+              btnLabel = "⚡ ใช้ขัดขวาง";
+            } else if (card.type === "trap" && isMyTurn && me.traps.length < 3) {
+              canPlay = true;
+              btnLabel = "🪤 วางหมอบ";
+            } else if (card.type === "action" && isMyTurn && !roomData.hasPlayedActionThisTurn) {
+              canPlay = true;
+              btnLabel = "▶️ ใช้การ์ด";
+            }
+          }
+
+          return `
+            <div class="card-hover flex-shrink-0 w-44 rounded-xl comic-border-sm ${st.bg} flex flex-col justify-between overflow-hidden">
+              <div>
+                <div class="${st.header} border-b-2 border-zinc-900 px-2.5 py-1 flex justify-between items-center">
+                  <span class="text-[11px] font-extrabold uppercase">${st.label}</span>
+                  <span class="text-base">${card.emoji}</span>
+                </div>
+                <div class="p-2.5">
+                  <h4 class="font-extrabold text-sm leading-snug mb-1">${card.title}</h4>
+                  <p class="text-xs text-zinc-700 leading-relaxed">${card.desc}</p>
+                </div>
+              </div>
+              <div class="p-2 pt-0">
+                <button ${canPlay ? '' : 'disabled'} onclick="onSelectHandCard(${idx})"
+                  class="w-full bg-white hover:bg-amber-200 disabled:bg-zinc-200 font-extrabold text-xs py-1.5 rounded-lg border-2 border-zinc-900">
+                  ${canPlay ? btnLabel : (card.type === 'trap' && me.traps.length >= 3 ? 'กับดักเต็ม (3/3)' : 'รอเทิร์นคุณ')}
+                </button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
+    // =========================================================================
+    // 7. WIN CONDITION ("MUFFIN TIME!" 10-CARD CHECK & 10s REACTION TIMER)
+    // =========================================================================
+    window.claimMuffinTimeWin = async () => {
+      const me = roomData.players.find(p => p.id === myPlayerId);
+      if (!me || me.hand.length !== 10) return;
+
+      const roomRef = doc(db, "muffin_rooms", currentRoomId);
+      await updateDoc(roomRef, {
+        winClaim: {
+          playerId: myPlayerId,
+          playerName: me.name,
+          expiresAt: Date.now() + 10000 // 10 seconds reaction window
+        },
+        logs: addLogEntry(roomData.logs, `🧁🚨 ${me.name} ตะโกนลั่นห้องว่า "ได้เวลาคัพเค้ก!" (ถือ 10 ใบ!) รีบขัดขวางใน 10 วินาที!`)
+      });
+    };
+
+    function handleWinClaimUI(me) {
+      const banner = document.getElementById("winClaimBanner");
+      const confirmArea = document.getElementById("confirmWinArea");
+
+      if (winCountdownInterval) {
+        clearInterval(winCountdownInterval);
+        winCountdownInterval = null;
+      }
+
+      if (!roomData.winClaim || roomData.status !== "playing") {
+        banner.classList.add("hidden");
+        return;
+      }
+
+      // Check if claimant STILL has 10 cards! If someone disrupted them, auto-cancel claim
+      const claimant = roomData.players.find(p => p.id === roomData.winClaim.playerId);
+      if (!claimant || claimant.hand.length !== 10) {
+        banner.classList.add("hidden");
+        if (claimant && claimant.id === myPlayerId) {
+          updateDoc(doc(db, "muffin_rooms", currentRoomId), {
+            winClaim: null,
+            logs: addLogEntry(roomData.logs, `❌ ${claimant.name} โดนขัดขวาง! การ์ดไม่ครบ 10 ใบแล้ว อดชนะ!`)
+          });
+        }
+        return;
+      }
+
+      banner.classList.remove("hidden");
+      document.getElementById("winClaimantName").textContent = roomData.winClaim.playerName;
+
+      const updateTimer = () => {
+        const remaining = Math.max(0, Math.ceil((roomData.winClaim.expiresAt - Date.now()) / 1000));
+        document.getElementById("winTimerText").textContent = remaining;
+        if (remaining <= 0) {
+          clearInterval(winCountdownInterval);
+          if (roomData.winClaim.playerId === myPlayerId) {
+            confirmArea.classList.remove("hidden");
+          }
+        } else {
+          confirmArea.classList.add("hidden");
+        }
+      };
+
+      updateTimer();
+      winCountdownInterval = setInterval(updateTimer, 300);
+    }
+
+    window.confirmWinVictory = async () => {
+      if (!roomData || !roomData.winClaim) return;
+      const claimant = roomData.players.find(p => p.id === roomData.winClaim.playerId);
+      if (!claimant || claimant.hand.length !== 10) return;
+
+      await updateDoc(doc(db, "muffin_rooms", currentRoomId), {
+        status: "finished",
+        winnerName: claimant.name,
+        winClaim: null,
+        logs: addLogEntry(roomData.logs, `👑🎉 จบเกม! ${claimant.name} ชนะด้วยการ์ด 10 ใบ!`)
+      });
+    };
+
+    // =========================================================================
+    // 8. TURN ACTIONS (DRAW / PASS / PLAY CARD / SPRING TRAP)
+    // =========================================================================
+    window.handleDrawCardTurn = async () => {
+      if (!roomData || roomData.status !== "playing") return;
+      const meIdx = roomData.players.findIndex(p => p.id === myPlayerId);
+      if (meIdx !== roomData.turnIndex) return;
+
+      let players = JSON.parse(JSON.stringify(roomData.players));
+      const res = drawFromDeck(roomData.deck, roomData.discard, 1);
+      if (res.drawn.length > 0) {
+        players[meIdx].hand.push(res.drawn[0]);
+      }
+
+      const nextTurn = (roomData.turnIndex + 1) % players.length;
+      await updateDoc(doc(db, "muffin_rooms", currentRoomId), {
+        players,
+        deck: res.deck,
+        discard: res.discard,
+        turnIndex: nextTurn,
+        hasPlayedActionThisTurn: false,
+        logs: addLogEntry(roomData.logs, `📥 ${players[meIdx].name} จั่วการ์ด 1 ใบ และจบเทิร์น -> เทิร์นของ ${players[nextTurn].name}`)
+      });
+    };
+
+    window.handlePassTurn = async () => {
+      if (!roomData || roomData.status !== "playing") return;
+      const meIdx = roomData.players.findIndex(p => p.id === myPlayerId);
+      if (meIdx !== roomData.turnIndex) return;
+
+      const nextTurn = (roomData.turnIndex + 1) % roomData.players.length;
+      await updateDoc(doc(db, "muffin_rooms", currentRoomId), {
+        turnIndex: nextTurn,
+        hasPlayedActionThisTurn: false,
+        logs: addLogEntry(roomData.logs, `⏭️ ${roomData.players[meIdx].name} จบเทิร์น -> เทิร์นของ ${roomData.players[nextTurn].name}`)
+      });
+    };
+
+    window.onSelectHandCard = async (cardIdx) => {
+      const me = roomData.players.find(p => p.id === myPlayerId);
+      const card = me.hand[cardIdx];
+      if (!card) return;
+
+      // If Trap card -> Place face down immediately
+      if (card.type === "trap") {
+        let players = JSON.parse(JSON.stringify(roomData.players));
+        const meIdx = players.findIndex(p => p.id === myPlayerId);
+        const [placedTrap] = players[meIdx].hand.splice(cardIdx, 1);
+        players[meIdx].traps.push(placedTrap);
+
+        await updateDoc(doc(db, "muffin_rooms", currentRoomId), {
+          players,
+          logs: addLogEntry(roomData.logs, `🪤 ${me.name} วางการ์ดกับดักหมอบไว้ 1 ใบ!`)
+        });
+        return;
+      }
+
+      // Check if card needs a target player
+      const targetedEffects = [
+        "target_discard_2", "steal_1", "steal_2", "swap_hand",
+        "destroy_traps", "target_draw_2", "target_draw_1",
+        "give_2", "give_1", "banana_slip", "defuse_and_draw", "target_reroll_1"
+      ];
+
+      if (targetedEffects.includes(card.effect)) {
+        pendingCardIndex = cardIdx;
+        pendingActionType = "play_hand";
+        openTargetModal(card);
+      } else {
+        await executeCardEffect(cardIdx, "play_hand", null);
+      }
+    };
+
+    window.triggerTrap = async (trapIdx) => {
+      const me = roomData.players.find(p => p.id === myPlayerId);
+      const trap = me.traps[trapIdx];
+      if (!trap) return;
+
+      const targetedEffects = [
+        "target_discard_2", "steal_1", "steal_2", "target_draw_2", "banana_slip", "give_1"
+      ];
+
+      if (targetedEffects.includes(trap.effect)) {
+        pendingCardIndex = trapIdx;
+        pendingActionType = "spring_trap";
+        openTargetModal(trap);
+      } else {
+        await executeCardEffect(trapIdx, "spring_trap", null);
+      }
+    };
+
+    function openTargetModal(card) {
+      document.getElementById("targetModalTitle").textContent = `${card.emoji} ${card.title}`;
+      document.getElementById("targetModalDesc").textContent = card.desc;
+
+      const listEl = document.getElementById("targetPlayersList");
+      listEl.innerHTML = roomData.players
+        .filter(p => p.id !== myPlayerId)
+        .map(p => `
+          <button onclick="confirmTarget('${p.id}')" class="w-full bg-amber-100 hover:bg-amber-300 border-2 border-zinc-900 rounded-xl px-4 py-2.5 font-extrabold flex justify-between items-center">
+            <span>👤 ${p.name}</span>
+            <span class="text-xs bg-zinc-900 text-white px-2 py-0.5 rounded-full">🃏 ${p.hand.length} ใบ | 🪤 ${p.traps.length}</span>
+          </button>
+        `).join("");
+
+      document.getElementById("targetModal").classList.remove("hidden");
+    }
+
+    window.closeTargetModal = () => {
+      document.getElementById("targetModal").classList.add("hidden");
+      pendingCardIndex = null;
+      pendingActionType = null;
+    };
+
+    window.confirmTarget = async (targetId) => {
+      const idx = pendingCardIndex;
+      const mode = pendingActionType;
+      closeTargetModal();
+      await executeCardEffect(idx, mode, targetId);
+    };
+
+    // =========================================================================
+    // 9. CORE CARD EFFECT RESOLVER
+    // =========================================================================
+    async function executeCardEffect(cardIdx, mode, targetId) {
+      let players = JSON.parse(JSON.stringify(roomData.players));
+      let deck = [...roomData.deck];
+      let discard = [...roomData.discard];
+
+      const meIdx = players.findIndex(p => p.id === myPlayerId);
+      const targetIdx = targetId ? players.findIndex(p => p.id === targetId) : -1;
+      const me = players[meIdx];
+      const target = targetIdx >= 0 ? players[targetIdx] : null;
+
+      let card;
+      if (mode === "play_hand") {
+        [card] = me.hand.splice(cardIdx, 1);
+      } else {
+        [card] = me.traps.splice(cardIdx, 1);
+      }
+      discard.push(card);
+
+      let logMsg = mode === "spring_trap"
+        ? `💥 กับดักทำงาน! ${me.name} เปิดกับดัก [${card.title}]${target ? ` ใส่ ${target.name}` : ''}!`
+        : `🃏 ${me.name} ใช้การ์ด [${card.title}]${target ? ` ใส่ ${target.name}` : ''}!`;
+
+      // Helper for random discard from a player
+      const randomDiscard = (playerObj, count) => {
+        for (let i = 0; i < count; i++) {
+          if (playerObj.hand.length === 0) break;
+          const rIdx = Math.floor(Math.random() * playerObj.hand.length);
+          const [rem] = playerObj.hand.splice(rIdx, 1);
+          discard.push(rem);
+        }
+      };
+
+      // Helper for random steal
+      const randomSteal = (fromPlayer, toPlayer, count) => {
+        for (let i = 0; i < count; i++) {
+          if (fromPlayer.hand.length === 0) break;
+          const rIdx = Math.floor(Math.random() * fromPlayer.hand.length);
+          const [stolen] = fromPlayer.hand.splice(rIdx, 1);
+          toPlayer.hand.push(stolen);
+        }
+      };
+
+      switch (card.effect) {
+        case "draw_2": {
+          const r = drawFromDeck(deck, discard, 2);
+          deck = r.deck; discard = r.discard;
+          me.hand.push(...r.drawn);
+          break;
+        }
+        case "draw_3": {
+          const r = drawFromDeck(deck, discard, 3);
+          deck = r.deck; discard = r.discard;
+          me.hand.push(...r.drawn);
+          break;
+        }
+        case "target_discard_2": {
+          if (target) randomDiscard(target, 2);
+          break;
+        }
+        case "target_draw_1": {
+          if (target) {
+            const r = drawFromDeck(deck, discard, 1);
+            deck = r.deck; discard = r.discard;
+            target.hand.push(...r.drawn);
+          }
+          break;
+        }
+        case "target_draw_2": {
+          if (target) {
+            const r = drawFromDeck(deck, discard, 2);
+            deck = r.deck; discard = r.discard;
+            target.hand.push(...r.drawn);
+          }
+          break;
+        }
+        case "steal_1": {
+          if (target) randomSteal(target, me, 1);
+          break;
+        }
+        case "steal_2": {
+          if (target) randomSteal(target, me, 2);
+          break;
+        }
+        case "swap_hand": {
+          if (target) {
+            const temp = me.hand;
+            me.hand = target.hand;
+            target.hand = temp;
+          }
+          break;
+        }
+        case "everyone_draw_1": {
+          players.forEach(p => {
+            const r = drawFromDeck(deck, discard, 1);
+            deck = r.deck; discard = r.discard;
+            p.hand.push(...r.drawn);
+          });
+          break;
+        }
+        case "everyone_discard_1": {
+          players.forEach(p => randomDiscard(p, 1));
+          break;
+        }
+        case "discard_1_draw_3": {
+          randomDiscard(me, 1);
+          const r = drawFromDeck(deck, discard, 3);
+          deck = r.deck; discard = r.discard;
+          me.hand.push(...r.drawn);
+          break;
+        }
+        case "destroy_traps": {
+          if (target && target.traps.length > 0) {
+            discard.push(...target.traps);
+            target.traps = [];
+          }
+          break;
+        }
+        case "defuse_and_draw": {
+          if (target && target.traps.length > 0) {
+            discard.push(...target.traps);
+            target.traps = [];
+          }
+          const r = drawFromDeck(deck, discard, 1);
+          deck = r.deck; discard = r.discard;
+          me.hand.push(...r.drawn);
+          break;
+        }
+        case "give_1": {
+          if (target) randomSteal(me, target, 1);
+          break;
+        }
+        case "give_2": {
+          if (target) randomSteal(me, target, 2);
+          break;
+        }
+        case "richest_discard_2": {
+          let maxCards = -1;
+          let richest = null;
+          players.forEach(p => {
+            if (p.hand.length > maxCards) {
+              maxCards = p.hand.length;
+              richest = p;
+            }
+          });
+          if (richest) {
+            randomDiscard(richest, 2);
+            logMsg += ` (${richest.name} โดนทิ้ง 2 ใบ!)`;
+          }
+          break;
+        }
+        case "banana_slip": {
+          if (target) randomDiscard(target, 1);
+          const r = drawFromDeck(deck, discard, 1);
+          deck = r.deck; discard = r.discard;
+          me.hand.push(...r.drawn);
+          break;
+        }
+        case "target_reroll_1": {
+          if (target) {
+            randomDiscard(target, 1);
+            const r = drawFromDeck(deck, discard, 1);
+            deck = r.deck; discard = r.discard;
+            target.hand.push(...r.drawn);
+          }
+          break;
+        }
+      }
+
+      // If someone had a winClaim and their hand is no longer 10, clear winClaim
+      let updatedWinClaim = roomData.winClaim;
+      if (updatedWinClaim) {
+        const claimant = players.find(p => p.id === updatedWinClaim.playerId);
+        if (!claimant || claimant.hand.length !== 10) {
+          updatedWinClaim = null;
+          logMsg += ` | 🚨 ยกเลิกการชนะ! การ์ดไม่ครบ 10 ใบแล้ว!`;
+        }
+      }
+
+      const markActionPlayed = (mode === "play_hand" && card.type === "action")
+        ? true
+        : roomData.hasPlayedActionThisTurn;
+
+      await updateDoc(doc(db, "muffin_rooms", currentRoomId), {
+        players,
+        deck,
+        discard,
+        winClaim: updatedWinClaim,
+        hasPlayedActionThisTurn: markActionPlayed,
+        logs: addLogEntry(roomData.logs, logMsg)
+      });
+    }
+  </script>
+</body>
+</html>
